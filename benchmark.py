@@ -1,8 +1,5 @@
 """Benchmark partilhado: igual para os três esquemas.
 
-  python3 benchmark.py --esquema ckks
-  python3 benchmark.py --esquema bfv --tamanhos 1000 5000 --polys 8192 --reps 3
-
 Acrescenta uma linha por repetição a resultados/benchmark.csv.
 """
 import argparse
@@ -13,7 +10,7 @@ import tempfile
 import time
 
 from comum import (ENC_DATA, ENC_RESULTS, PUBLIC_CTX, SECRET_CTX, carregar_esquema,
-                   estatisticas, estatisticas_em_claro, ler_dataset)
+                    estatisticas_em_claro, ler_dataset, resultado_final)
 
 p = argparse.ArgumentParser()
 p.add_argument("--esquema", required=True, choices=["bfv", "ckks", "bgv"])
@@ -49,7 +46,7 @@ with open(a.csv, "a", newline="") as f:
                 t0 = time.perf_counter(); esquema.encrypt(valores, pasta); t["encrypt"] = time.perf_counter() - t0
                 t0 = time.perf_counter(); esquema.analyze(pasta); t["analyze"] = time.perf_counter() - t0
                 t0 = time.perf_counter(); r = esquema.decrypt(pasta); t["decrypt"] = time.perf_counter() - t0
-                he = estatisticas(r["n"], r["soma"], r["soma_quadrados"])
+                he = resultado_final(r)
                 kb = lambda nome: os.path.getsize(os.path.join(pasta, nome)) / 1024
                 linha = {
                     "esquema": esquema.NOME, "n_registos": n, "poly_degree": poly, "rep": rep,

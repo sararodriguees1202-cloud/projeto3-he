@@ -1,12 +1,8 @@
 """Data Holder (Hospital): gera chaves, cifra o dataset e decifra os resultados.
-
-  python3 data_holder.py keygen  --esquema ckks --pasta demo
-  python3 data_holder.py encrypt --esquema ckks --pasta demo --dados dados/custos.csv
-  python3 data_holder.py decrypt --esquema ckks --pasta demo
 """
 import argparse
 
-from comum import carregar_esquema, estatisticas, ler_dataset
+from comum import carregar_esquema, ler_dataset, resultado_final
 
 p = argparse.ArgumentParser()
 p.add_argument("acao", choices=["keygen", "encrypt", "decrypt"])
@@ -27,5 +23,5 @@ elif a.acao == "encrypt":
     print(f"[{a.esquema}] {len(valores)} registos cifrados -> {a.pasta}/encrypted_data")
 else:
     r = esquema.decrypt(a.pasta)
-    e = estatisticas(r["n"], r["soma"], r["soma_quadrados"])
+    e = resultado_final(r)
     print(f"[{a.esquema}] n={e['n']}  soma={e['soma']:.2f}  média={e['media']:.4f}  variância={e['variancia']:.4f}")

@@ -2,14 +2,13 @@
 
 Cada módulo em schemes/ expõe exatamente a mesma interface:
 
-    NOME                                   -> "bfv" | "ckks" | "bgv"
-    keygen(pasta, poly_degree)             -> cria secret_context e public_context
-    encrypt(valores, pasta)                -> Data Holder cifra e grava encrypted_data
-    analyze(pasta)                         -> Data Analyzer calcula e grava encrypted_results
-    decrypt(pasta)                         -> Data Holder decifra; devolve {"n", "soma", "soma_quadrados"}
+    NOME:"bfv" | "ckks" | "bgv"
+    keygen(pasta, poly_degree): cria secret_context e public_context
+    encrypt(valores, pasta): Data Holder cifra e grava encrypted_data
+    analyze(pasta): Data Analyzer calcula e grava encrypted_results
+    decrypt(pasta): Data Holder decifra; devolve {"n", "soma", "soma_quadrados"}
 
 O Data Analyzer só lê public_context e encrypted_data (nunca a chave secreta).
-A média e a variância são calculadas no fim, em claro, por estatisticas().
 """
 import csv
 import os
@@ -18,8 +17,8 @@ import pickle
 # Nomes dos ficheiros trocados entre Data Holder e Data Analyzer
 SECRET_CTX = "secret_context"        # fica só no Data Holder
 PUBLIC_CTX = "public_context"        # vai para o Analyzer (chave pública + relin + Galois)
-ENC_DATA = "encrypted_data"          # Holder -> Analyzer
-ENC_RESULTS = "encrypted_results"    # Analyzer -> Holder
+ENC_DATA = "encrypted_data"          # Holder: Analyzer
+ENC_RESULTS = "encrypted_results"    # Analyzer: Holder
 PARAMS = "parametros.json"           # esquema e poly_degree (público)
 
 COLUNA = "custo_euros"               # inteiros entre 1 e 10000
@@ -76,6 +75,12 @@ def estatisticas(n, soma, soma_quadrados):
     variancia = soma_quadrados / n - media ** 2
     return {"n": n, "soma": soma, "media": media, "variancia": variancia}
 
+def resultado_final(r):
+    """Usa a média/variância cifradas se o esquema as calculou (CKKS);
+    caso contrário calcula-as em claro depois de decifrar (BFV, BGV)."""
+    if "media" in r and "variancia" in r:
+        return {"n": r["n"], "soma": r["soma"], "media": r["media"], "variancia": r["variancia"]}
+    return estatisticas(r["n"], r["soma"], r["soma_quadrados"])
 
 def estatisticas_em_claro(valores):
     n = len(valores)

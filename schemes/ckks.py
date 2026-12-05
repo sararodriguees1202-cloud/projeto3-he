@@ -1,4 +1,4 @@
-"""CKKS com TenSEAL (Integrante 2).
+"""CKKS com TenSEAL
 
 O CKKS trabalha com números reais aproximados. Cada valor é normalizado
 (dividido por VALOR_MAX) antes de cifrar, para que a soma dos quadrados
@@ -13,8 +13,9 @@ from comum import (ENC_DATA, ENC_RESULTS, PUBLIC_CTX, SECRET_CTX, VALOR_MAX,
 
 NOME = "ckks"
 
-# poly_modulus_degree -> cadeia de módulos (bits). Cada multiplicação gasta
-# um primo de 40 bits (rescale); 60 nas pontas para precisão e decifragem.
+# poly_modulus_degree: cadeia de módulos (bits). Cada multiplicação gasta um primo de 40 bits (rescale)
+# 60 nas pontas para precisão e decifragem.
+
 PARAMETROS = {
     8192: [60, 40, 40, 60],
     16384: [60, 40, 40, 40, 40, 60],
@@ -57,15 +58,24 @@ def analyze(pasta):
         q = v.square().sum()         # multiplicação ct*ct, relinearização e rescale
         soma = s if soma is None else soma + s
         soma_q = q if soma_q is None else soma_q + q
-    gravar_obj(pasta, ENC_RESULTS, {"esquema": NOME, "n": dados["n"],
+        n = dados["n"]
+    media = soma * (1 / n)                    # média cifrada (gasta 1 nível)
+    media_q = soma_q * (1 / n)                # E[x²] cifrado
+    variancia = media_q - media * media       # E[x²] - média² (gasta mais 1 nível)
+    gravar_obj(pasta, ENC_RESULTS, {"esquema": NOME, "n": n,
                                      "soma": soma.serialize(),
-                                     "soma_quadrados": soma_q.serialize()})
+                                     "soma_quadrados": soma_q.serialize(),
+                                     "media": media.serialize(),
+                                     "variancia": variancia.serialize()})
 
 
 def decrypt(pasta):
     """Data Holder: decifra e desfaz a normalização."""
     ctx = _contexto(pasta, SECRET_CTX)
     r = ler_obj(pasta, ENC_RESULTS)
-    soma = ts.ckks_vector_from(ctx, r["soma"]).decrypt()[0] * VALOR_MAX
-    soma_q = ts.ckks_vector_from(ctx, r["soma_quadrados"]).decrypt()[0] * VALOR_MAX ** 2
-    return {"n": r["n"], "soma": soma, "soma_quadrados": soma_q}
+    dec = lambda chave: ts.ckks_vector_from(ctx, r[chave]).decrypt()[0]
+    return {"n": r["n"],
+            "soma": dec("soma") * VALOR_MAX,
+            "soma_quadrados": dec("soma_quadrados") * VALOR_MAX ** 2,
+            "media": dec("media") * VALOR_MAX,                 # já calculada cifrada
+            "variancia": dec("variancia") * VALOR_MAX ** 2}    # já calculada cifrada
