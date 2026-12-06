@@ -6,9 +6,10 @@ Neste projeto comparam-se três esquemas de encriptação homomórfica: BFV, CKK
 
 - Interface comum aos três esquemas: cada esquema é um módulo em `schemes/` com as funções `keygen`, `encrypt`, `analyze` e `decrypt`, e os programas `data_holder.py` e `data_analyzer.py` funcionam com qualquer um deles.
 - Esquema CKKS com TenSEAL (`schemes/ckks.py`): a Seguradora calcula a soma, a soma dos quadrados, a média e a variância sobre os dados cifrados e o Hospital só decifra.
+- Esquema BFV com TenSEAL (`schemes/bfv.py`): a Seguradora calcula a soma, a soma dos quadrados, a média e a variância sobre os dados cifrados e o Hospital só decifra.
 - Separação das chaves: a chave secreta fica só no Hospital (`secret_context`) e a Seguradora recebe apenas o contexto público (`public_context`).
 - Benchmark igual para os três esquemas (`benchmark.py`), que mede os tempos de cada fase, o tamanho dos ficheiros e o erro em relação aos valores reais.
-- Dataset provisório (`dados/custos.csv`), com 20000 custos inventados entre 1 e 10000 euros.
+- **Dataset Novo proposto** (`dados/custos.csv`), com 20000 custos inventados entre 1 e 10000 euros, foi acrescentado outras colunas de dados mantendo a coluna usada nos scripts. Este novo dataset tem colunas de multiplos tipos de dados e pode ser usado no **Projeto 1**. O dataset e seu script de geração está em outra Branch aguardando *revisão*.
 
 ## Instalação
 
