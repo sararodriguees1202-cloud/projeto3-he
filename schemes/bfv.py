@@ -12,11 +12,40 @@ from comum import (ENC_DATA, ENC_RESULTS, PUBLIC_CTX, SECRET_CTX,
                    ler_obj, ler_params)
 
 NOME = "bfv"
-# Primo de 43 bits congruente com 1 mod (2 * 16384):
+PLAIN_MODULUS_BITS = 45
+# Primo de 45 bits congruente com 1 mod (2 * N):
 # - Permite SIMD batching tanto para N = 8192 como para N = 16384.
-# - Suporta inteiros com sinal até t/2 (~4.4e12), evitando overflow modular
-#   na soma dos quadrados mesmo no pior caso (20000 * 10000^2 = 2e12).
-PLAIN_MODULUS = 8796093349889
+def _eh_primo(n):
+    """Teste de Miller-Rabin determinístico para inteiros < 2^64."""
+    if n < 2 or n % 2 == 0:
+        return n == 2
+    d, s = n - 1, 0
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+    for a in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        if a >= n:
+            continue
+        x = pow(a, d, n)
+        if x == 1 or x == n - 1:
+            continue
+        for _ in range(s - 1):
+            x = pow(x, 2, n)
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+def _plain_modulus(poly_degree, bits=PLAIN_MODULUS_BITS):
+    """Calcula automaticamente um primo de 'bits' bits tal que t ≡ 1 (mod 2*N)."""
+    passo = 2 * poly_degree
+    t = (1 << (bits - 1)) + 1  # 2^(bits-1) + 1 é sempre ≡ 1 (mod 2*N) para N potência de 2
+    while t < (1 << bits):
+        if _eh_primo(t):
+            return t
+        t += passo
+    raise ValueError(f"Não foi encontrado primo de {bits} bits para N={poly_degree}")
 
 def keygen(pasta, poly_degree=8192):
     # Omitindo coeff_mod_bit_sizes, o Microsoft SEAL escolhe automaticamente
@@ -24,7 +53,7 @@ def keygen(pasta, poly_degree=8192):
     ctx = ts.context(
         ts.SCHEME_TYPE.BFV,
         poly_modulus_degree=poly_degree,
-        plain_modulus=PLAIN_MODULUS,
+        plain_modulus=_plain_modulus(poly_degree),
     )
     ctx.generate_galois_keys()   # rotações entre slots, necessárias para .sum()
     ctx.generate_relin_keys()    # relinearização após multiplicação ct * ct
