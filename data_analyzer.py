@@ -12,4 +12,4 @@ p.add_argument("--pasta", default="demo")
 a = p.parse_args()
 
 carregar_esquema(a.esquema).analyze(a.pasta)
-print(f"[{a.esquema}] soma e soma dos quadrados calculadas -> {a.pasta}/encrypted_results")
+print(f"[{a.esquema}] resultados calculados sobre os dados cifrados -> {a.pasta}/encrypted_results")
